@@ -1,6 +1,7 @@
 import turtle as t
 # Global Variables
 screen = t.Screen()
+screen.bgpic()
 bg_pen = t.Turtle()
 
 
@@ -11,29 +12,15 @@ def move(x,y):
     bg_pen.penup()
     bg_pen.goto(x,y)
     bg_pen.pendown
-def draw_track():
-    bg_pen.pencolor("gray")
-    bg_pen.fillcolor("gray")
-    screen.bgcolor("sky blue")
-    move(-720,-420)
-    bg_pen.setheading(-90)
-    bg_pen.begin_fill()
-    for i in range(2):
-        bg_pen.left(89)
-        bg_pen.forward(1500)
-        bg_pen.left(90)
-        bg_pen.forward(300)
-    bg_pen.end_fill()
 
 
 def main():
-    draw_track()
+    
     t.update()
     t.done()
     
-draw_track()
+
 t.done()
 #if __name__== "_main_":
 #    main()
-
 
