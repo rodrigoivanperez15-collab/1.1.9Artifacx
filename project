@@ -1,8 +1,12 @@
 import turtle as t
 # Global Variables
+
 screen = t.Screen()
-screen.bgpic()
+screen.register_shape("f1 car 4.png")
+screen.bgpic("F1BB.png")
 bg_pen = t.Turtle()
+Red_Bull = t.Turtle()
+Red_Bull.shape("f1 car 4.png")
 
 
 
@@ -23,4 +27,5 @@ def main():
 t.done()
 #if __name__== "_main_":
 #    main()
+
 
