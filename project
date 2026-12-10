@@ -1,31 +1,64 @@
+import time
 import turtle as t
+from PIL import Image
+
+Image.open("f1 car 4.png").save("f1 car 4.gif")
+Image.open("f1 cars.png").save("f1 cars.gif")
+Image.open("f1 car 2.png").save("f1 car 2.gif")
+Image.open("F1BB.png").save("F1BB.gif")
 # Global Variables
 
 screen = t.Screen()
-screen.register_shape("f1 car 4.png")
-screen.bgpic("F1BB.png")
-bg_pen = t.Turtle()
-Red_Bull = t.Turtle()
-Red_Bull.shape("f1 car 4.png")
+screen.register_shape("f1 car 4.gif")
+screen.register_shape("f1 car 5.gif")
+screen.register_shape("f1 cars.gif")
+screen.register_shape("f1 car 2.gif")
+screen.register_shape("f1 car 6.gif")
+screen.register_shape("f1 car 7.gif")
+screen.bgpic("F1BB.gif")
 
 
-
-
-# Back ground work
-def move(x,y):
-    bg_pen.penup()
-    bg_pen.goto(x,y)
-    bg_pen.pendown
+def Spawn_Car():
+    global Red_Bull
+    Red_Bull = t.Turtle()
+    Red_Bull.shape("f1 car 4.gif")
+    Red_Bull.speed("slow")
+    Red_Bull.hideturtle()
+    Red_Bull.penup()
+    Red_Bull.goto(-100, -100)
+    Red_Bull.showturtle()
+def countdown():
+    t.hideturtle()
+    t.penup()
+    t.goto(-300, -150)
+    t.pendown()
+    for i in range(3):
+        t.write(i, font=("Arial", 250, "normal"))
+        time.sleep(.5)  # Pauses for 3 seconds
+        t.clear()
+        t.penup()
+        t.goto(-100, -150)
+        t.pendown()
+def start(pos1x,pos2y,move):
+    t.penup()
+    t.goto(-300, -150)
+    t.write("GO!", font=("Arial", 250, "normal"))
+    Red_Bull.hideturtle()
+    Red_Bull.penup()
+    Red_Bull.goto(pos1x,pos2y)
+    Red_Bull.showturtle()
+    Red_Bull.forward(move)
 
 
 def main():
-    
-    t.update()
+    Spawn_Car()
+    countdown()
+    start(-100,-100,1000)
     t.done()
-    
 
-t.done()
-#if __name__== "_main_":
-#    main()
+
+if (1 ==1):
+    main()
+
 
 
