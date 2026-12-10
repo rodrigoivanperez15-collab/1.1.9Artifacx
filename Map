@@ -1,0 +1,275 @@
+# F1 race - 6 cars, 6 laps
+
+import turtle
+import random
+import math
+
+laps = 6
+
+# points that make up the track
+corners = [(-100, -240), (200, -240), (360, -200), (390, -80), (290, -20),
+           (170, -40), (110, 40), (190, 120), (350, 130), (360, 230),
+           (240, 270), (0, 220), (-120, 120), (-220, 250), (-370, 230),
+           (-390, 90), (-280, 0), (-390, -100), (-350, -220), (-240, -240)]
+
+
+# without this the track looks really pointy
+def smooth(p0, p1, p2, p3, t):
+    return 0.5 * (2*p1 + (p2 - p0)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t*t
+                  + (3*p1 - p0 - 3*p2 + p3)*t*t*t)
+
+
+track = []
+for i in range(len(corners)):
+    a = corners[i - 1]
+    b = corners[i]
+    c = corners[(i + 1) % len(corners)]
+    d = corners[(i + 2) % len(corners)]
+    for step in range(30):
+        t = step / 30
+        x = smooth(a[0], b[0], c[0], d[0], t)
+        y = smooth(a[1], b[1], c[1], d[1], t)
+        track.append((x, y))
+
+screen = turtle.Screen()
+screen.setup(1100, 700)
+screen.title("F1 Race")
+screen.bgcolor("dark green")
+screen.tracer(0)
+
+pen = turtle.Turtle()
+pen.hideturtle()
+pen.penup()
+
+
+def draw_road(color, width):
+    pen.color(color)
+    pen.pensize(width)
+    pen.goto(track[0])
+    pen.pendown()
+    for point in track:
+        pen.goto(point)
+    pen.goto(track[0])
+    pen.penup()
+
+
+draw_road("white", 78)    # edges
+draw_road("gray25", 70)   # road
+
+# start / finish line
+pen.shape("square")
+pen.shapesize(0.5, 0.5)
+for row in range(14):
+    for col in range(2):
+        if (row + col) % 2 == 0:
+            pen.color("black")
+        else:
+            pen.color("white")
+        pen.goto(track[0][0] + col*10, track[0][1] - 30 + row*5)
+        pen.stamp()
+
+
+def make_car(name, color):
+    shape = turtle.Shape("compound")
+    body = ((-3, -10), (3, -10), (3, 4), (1, 12), (-1, 12), (-3, 4))
+    shape.addcomponent(body, color, "black")
+
+    # wheels
+    for x, y in [(-6, -7), (4, -7), (-6, 4), (4, 4)]:
+        shape.addcomponent(((x, y-3), (x+2, y-3), (x+2, y+3), (x, y+3)), "black")
+
+    # front and back wings
+    for y in [-12, 11]:
+        shape.addcomponent(((-6, y), (6, y), (6, y+2), (-6, y+2)), "black")
+
+    screen.register_shape(name, shape)
+
+
+names = ["Red", "Blue", "Orange", "Teal", "Pink", "Yellow"]
+colors = ["red", "dodger blue", "orange", "cyan", "hot pink", "yellow"]
+
+cars = []
+for i in range(6):
+    make_car(names[i], colors[i])
+    t = turtle.Turtle(shape=names[i])
+    t.penup()
+    cars.append({
+        "name": names[i],
+        "color": colors[i],
+        "turtle": t,
+        "pos": len(track) - 5 - i*4,   # where it is on the track
+        "lap": 0,                      # 0 = hasn't crossed the start line yet
+        "lane": (i % 3 - 1) * 18,
+        "target": (i % 3 - 1) * 18,    # lane it's steering towards
+        "speed": random.uniform(0.8, 1.2),
+        "distracted": 0,               # frames where the driver isn't looking
+        "done": False,
+        "crashed": False
+    })
+
+
+def place_car(car):
+    i = int(car["pos"])
+    x1, y1 = track[i]
+    x2, y2 = track[(i + 1) % len(track)]
+
+    # slide between the two points so it doesn't jump
+    extra = car["pos"] - i
+    x = x1 + (x2 - x1)*extra
+    y = y1 + (y2 - y1)*extra
+
+    angle = math.atan2(y2 - y1, x2 - x1)
+    x = x - math.sin(angle)*car["lane"]
+    y = y + math.cos(angle)*car["lane"]
+
+    car["x"] = x
+    car["y"] = y
+    car["angle"] = angle
+    car["turtle"].goto(x, y)
+    car["turtle"].setheading(math.degrees(angle))
+
+
+text = turtle.Turtle()
+text.hideturtle()
+text.penup()
+
+results = []
+
+
+# used for sorting the leaderboard
+def how_far(car):
+    return car["lap"] * len(track) + car["pos"]
+
+
+def show_leaderboard():
+    text.clear()
+    still_racing = [car for car in cars if not car["done"] and not car["crashed"]]
+    still_racing.sort(key=how_far, reverse=True)
+    wrecks = [car for car in cars if car["crashed"]]
+    order = results + still_racing + wrecks
+
+    y = 260
+    for place, car in enumerate(order, 1):
+        if car["done"]:
+            status = "FINISHED"
+        elif car["crashed"]:
+            status = "CRASHED"
+        else:
+            status = "lap " + str(max(car["lap"], 1)) + "/" + str(laps)
+        text.goto(420, y)
+        text.color(car["color"])
+        text.write(f"{place}. {car['name']} - {status}", font=("Arial", 12, "bold"))
+        y -= 28
+
+
+def on_track():
+    return [car for car in cars if not car["done"] and not car["crashed"]]
+
+
+# is there room to move into this lane?
+def lane_is_free(car, lane):
+    for other in on_track():
+        if other is car:
+            continue
+        gap = (other["pos"] - car["pos"]) % len(track)
+        nearby = gap < 12 or gap > len(track) - 8
+        if nearby and (abs(other["lane"] - lane) < 14 or other["target"] == lane):
+            return False
+    return True
+
+
+def drive(car):
+    speed = car["speed"] + random.uniform(-0.3, 0.3)
+
+    # every now and then a driver stops paying attention
+    if car["distracted"] > 0:
+        car["distracted"] -= 1
+    elif random.random() < 0.002:
+        car["distracted"] = 40
+    else:
+        for other in on_track():
+            gap = (other["pos"] - car["pos"]) % len(track)
+            if other is car or gap > 10 or abs(other["lane"] - car["target"]) >= 14:
+                continue
+
+            # someone is in the way, try to go around them
+            for lane in [car["target"] - 18, car["target"] + 18]:
+                if -18 <= lane <= 18 and lane_is_free(car, lane):
+                    car["target"] = lane
+                    break
+
+            # still right behind them, so brake
+            if abs(other["lane"] - car["lane"]) < 14:
+                speed = min(speed, other["speed"] * 0.7)
+
+    # steer a little at a time
+    if car["lane"] < car["target"]:
+        car["lane"] += 1
+    elif car["lane"] > car["target"]:
+        car["lane"] -= 1
+
+    car["pos"] += speed
+
+
+def touching(a, b):
+    dx = b["x"] - a["x"]
+    dy = b["y"] - a["y"]
+    # how far b is in front of a, and how far to the side
+    front = dx*math.cos(a["angle"]) + dy*math.sin(a["angle"])
+    side = dy*math.cos(a["angle"]) - dx*math.sin(a["angle"])
+    return abs(front) < 24 and abs(side) < 12
+
+
+def check_crashes():
+    racing = on_track()
+    hit = []
+    for i in range(len(racing)):
+        for other in racing[i+1:]:
+            if touching(racing[i], other):
+                hit += [racing[i], other]
+
+    for car in hit:
+        car["crashed"] = True
+        car["turtle"].shape("circle")
+        car["turtle"].color("black", "orange red")
+        # clear the wreck off the road after 1.5 seconds
+        screen.ontimer(car["turtle"].hideturtle, 1500)
+
+
+def race():
+    for car in on_track():
+        drive(car)
+
+        # went past the start line
+        if car["pos"] >= len(track):
+            car["pos"] -= len(track)
+            car["lap"] += 1
+            if car["lap"] > laps:
+                car["done"] = True
+                results.append(car)
+                car["turtle"].hideturtle()
+
+        place_car(car)
+
+    check_crashes()
+    show_leaderboard()
+
+    if on_track():
+        screen.ontimer(race, 20)
+    else:
+        if results:
+            message = results[0]["name"] + " wins!"
+        else:
+            message = "Everyone crashed!"
+        text.goto(0, -40)
+        text.color("white")
+        text.write(message, align="center", font=("Arial", 28, "bold"))
+
+    screen.update()
+
+
+for car in cars:
+    place_car(car)
+screen.update()
+screen.ontimer(race, 1000)
+turtle.done()
